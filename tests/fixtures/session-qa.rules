@@ -1,0 +1,28 @@
+// QA FIXTURE ONLY. Never deploy to the production BATCO project.
+// Deliberately denies all legacy collections; proves a minimal rule contract.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function activeSession() {
+      let ledger = get(/databases/$(database)/documents/private_account_sessions_v1/$(request.auth.uid)).data;
+      return ledger.schema == 2
+        && request.auth.token.batcoSid in ledger.activeSessionExpiries
+        && ledger.activeSessionExpiries[request.auth.token.batcoSid] is int
+        && ledger.activeSessionExpiries[request.auth.token.batcoSid] > request.time.toMillis();
+    }
+    match /private_account_sessions_v1/{uid} {
+      allow read, write: if false;
+    }
+    match /qa_session_probe/{uid} {
+      allow get, create, update, delete: if request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.batcoSid is string
+        && request.auth.token.batcoSid.matches('^[a-f0-9]{64}$')
+        && activeSession();
+      allow list: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
