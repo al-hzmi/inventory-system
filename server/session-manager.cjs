@@ -121,7 +121,18 @@ function firestoreStore(db) {
       const doc=await tx.get(ref);
       const data=doc.exists?doc.data():{};
       const outcome=operation(data.rows);
-      if(outcome.rows!==undefined)tx.set(ref,{schema:1,rows:outcome.rows});
+      if(outcome.rows!==undefined){
+        // Single atomic write: revoke removes the session from the authorization
+        // index in the same transaction as its metadata. A future rule must also
+        // require request.time to precede the indexed expiry.
+        const activeSessionExpiries={};
+        for(const row of outcome.rows){
+          if(typeof row.id==='string'&&SID.test(row.id)&&row.revokedAt===null&&Number.isSafeInteger(row.expiresAt)&&row.expiresAt>0){
+            activeSessionExpiries[row.id]=row.expiresAt;
+          }
+        }
+        tx.set(ref,{schema:2,rows:outcome.rows,activeSessionExpiries});
+      }
       return outcome.result;
     });
   }};
