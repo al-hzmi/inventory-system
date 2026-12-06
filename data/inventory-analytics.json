@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T14:28:17.982226Z",
+  "generatedAt": "2026-12-06T14:33:50.227223Z",
   "historyDays": 365,
   "source": "git-inventory-tsv-history",
   "current": {
@@ -11,11 +11,163 @@
     },
     "riyadh": {
       "skuCount": 724,
-      "inStock": 564,
-      "totalQty": 4337.5847622
+      "inStock": 574,
+      "totalQty": 4366.5847622
     }
   },
   "events": [
+    {
+      "id": "7f1186afa82e",
+      "commit": "7f1186afa82ebbdcfa7f92e197bb3a996c0830f7",
+      "timestamp": "2026-12-06T17:33:24+03:00",
+      "message": "admin: import data/riyadh.tsv and update inventory timestamp",
+      "paths": [
+        "data/riyadh.tsv"
+      ],
+      "changes": [
+        {
+          "sku": "13798",
+          "name": "مجسم بحريات",
+          "unit": "كرتون",
+          "branch": "riyadh",
+          "branchLabel": "الرياض",
+          "before": 0,
+          "after": 2,
+          "delta": 2,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "20993",
+          "name": "مراكن ورد حجري بقاعدة",
+          "unit": "كرتون",
+          "branch": "riyadh",
+          "branchLabel": "الرياض",
+          "before": 0,
+          "after": 4,
+          "delta": 4,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "20994",
+          "name": "مراكن ورد حجري بقاعدة",
+          "unit": "كرتون",
+          "branch": "riyadh",
+          "branchLabel": "الرياض",
+          "before": 0,
+          "after": 4,
+          "delta": 4,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "20995",
+          "name": "مراكن ورد حجري بقاعدة",
+          "unit": "كرتون",
+          "branch": "riyadh",
+          "branchLabel": "الرياض",
+          "before": 0,
+          "after": 4,
+          "delta": 4,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "20996",
+          "name": "مراكن ورد حجري بقاعدة",
+          "unit": "كرتون",
+          "branch": "riyadh",
+          "branchLabel": "الرياض",
+          "before": 0,
+          "after": 4,
+          "delta": 4,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "20997",
+          "name": "مراكن ورد حجري بقاعدة",
+          "unit": "كرتون",
+          "branch": "riyadh",
+          "branchLabel": "الرياض",
+          "before": 0,
+          "after": 4,
+          "delta": 4,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "21084",
+          "name": "مراكن ورد مجسم",
+          "unit": "كرتون",
+          "branch": "riyadh",
+          "branchLabel": "الرياض",
+          "before": 0,
+          "after": 2,
+          "delta": 2,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "21085",
+          "name": "مراكن ورد مجسم",
+          "unit": "كرتون",
+          "branch": "riyadh",
+          "branchLabel": "الرياض",
+          "before": 0,
+          "after": 2,
+          "delta": 2,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "26829",
+          "name": "علب مناديل جلد",
+          "unit": "كرتون",
+          "branch": "riyadh",
+          "branchLabel": "الرياض",
+          "before": 0,
+          "after": 1,
+          "delta": 1,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "26830",
+          "name": "علب مناديل جلد",
+          "unit": "كرتون",
+          "branch": "riyadh",
+          "branchLabel": "الرياض",
+          "before": 0,
+          "after": 2,
+          "delta": 2,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        }
+      ],
+      "transfers": []
+    },
     {
       "id": "8feec3538c2d",
       "commit": "8feec3538c2dd9fea8de87bac696903653771a44",
