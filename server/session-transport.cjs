@@ -11,7 +11,9 @@ const success=data=>({status:200,headers:{...HEADERS},body:{data}});
 function bearer(headers){
   const h=headers?.authorization;
   if(typeof h!=='string'||h.length>16400)return null;
-  const m=h.match(/^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/);
+  // The Admin SDK performs cryptographic validation; the local Auth emulator
+  // emits an empty signature. Never configure an emulator host in production.
+  const m=h.match(/^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*)$/);
   return m?.[1]||null;
 }
 function parsePayload(body){

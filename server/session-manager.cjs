@@ -64,16 +64,18 @@ function createSessionManager({store, verifyIdToken, randomId, clock=Date.now}) 
   }
   return {
     // Internal API: verifiedUid must be provided by the future trusted login service only.
-    async issue(verifiedUid, trustedHeaders={}) {
+    async issue(verifiedUid, trustedHeaders={}, prepareCredential) {
       const uid=uidOf(verifiedUid);
       const sid=randomId();
       if(typeof sid!=='string'||!SID.test(sid)) fail('INVALID_GENERATED_SESSION');
+      // Mint before persisting. Do not return the credential until the ledger commit succeeds.
+      const credential=prepareCredential===undefined?undefined:await prepareCredential(uid,{batcoSid:sid});
       return store.transact(uid, existing=>{
         const now=clock(), rows=prune(Array.isArray(existing)?existing:[],now);
         if(rows.some(r=>r.id===sid)) fail('SESSION_ID_COLLISION');
         if(rows.filter(r=>active(r,now)).length>=MAX_ACTIVE) fail('SESSION_LIMIT');
         rows.unshift({id:sid,device:metadataOf(trustedHeaders),createdAt:now,lastSeenAt:now,expiresAt:now+TTL_MS,revokedAt:null});
-        return {rows:prune(rows,now),result:{uid,claims:{batcoSid:sid},expiresAt:now+TTL_MS}};
+        return {rows:prune(rows,now),result:{uid,claims:{batcoSid:sid},expiresAt:now+TTL_MS,...(credential===undefined?{}:{credential})}};
       });
     },
     async list(token) {

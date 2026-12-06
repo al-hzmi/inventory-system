@@ -26,6 +26,6 @@ jobs:
           node tests/v128-authorized-transaction.cjs
           node tests/v129-session-client.cjs
       - name: Install isolated emulator dependencies
-        run: npm install --no-save --package-lock=false --ignore-scripts firebase@11.3.1 @firebase/rules-unit-testing@4.0.1 firebase-tools@13.35.1
+        run: npm install --no-save --package-lock=false --ignore-scripts firebase@11.3.1 @firebase/rules-unit-testing@4.0.1 firebase-tools@13.35.1 firebase-admin@13.1.0
       - name: Run local demo Firestore rules tests
-        run: npx --no-install firebase emulators:exec --only firestore --project demo-batco-session-qa --config tests/fixtures/session-qa.firebase.json "node tests/v128-session-rules-emulator.cjs"
+        run: npx --no-install firebase emulators:exec --only auth,firestore --project demo-batco-session-qa --config tests/fixtures/session-qa.firebase.json "node tests/v128-session-rules-emulator.cjs && node tests/v130-session-integrated-emulator.cjs"

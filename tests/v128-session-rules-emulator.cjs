@@ -14,9 +14,10 @@ const path=require('node:path');
  const ledger=(id,expiresAt)=>({schema:2,activeSessionExpiries:{[id]:expiresAt}});
  try{
   await env.withSecurityRulesDisabled(async ctx=>{
-   await setDoc(doc(ctx.firestore(),'private_account_sessions_v1','alice'),ledger(sid,future));
-   await setDoc(doc(ctx.firestore(),'private_account_sessions_v1','bob'),ledger(other,future));
-   await setDoc(doc(ctx.firestore(),'qa_session_probe','alice'),{fixture:true});
+   const db=ctx.firestore();
+   await setDoc(doc(db,'private_account_sessions_v1','alice'),ledger(sid,future));
+   await setDoc(doc(db,'private_account_sessions_v1','bob'),ledger(other,future));
+   await setDoc(doc(db,'qa_session_probe','alice'),{fixture:true});
   });
   const a=env.authenticatedContext('alice',{batcoSid:sid}).firestore();
   const b=env.authenticatedContext('bob',{batcoSid:other}).firestore();
