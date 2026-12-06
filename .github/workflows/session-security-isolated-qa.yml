@@ -1,0 +1,31 @@
+name: Session security isolated QA
+on:
+  push:
+    branches: [work/secure-session-management-20261203]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-session-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Run server and client regression tests
+        run: |
+          node tests/v125-session-management.cjs
+          node tests/v126-session-transport.cjs
+          node tests/v127-session-index.cjs
+          node tests/v128-authorized-transaction.cjs
+          node tests/v129-session-client.cjs
+      - name: Install isolated emulator dependencies
+        run: npm install --no-save --package-lock=false --ignore-scripts firebase@11.3.1 @firebase/rules-unit-testing@4.0.1 firebase-tools@13.35.1
+      - name: Run local demo Firestore rules tests
+        run: npx --no-install firebase emulators:exec --only firestore --project demo-batco-session-qa --config tests/fixtures/session-qa.firebase.json "node tests/v128-session-rules-emulator.cjs"
