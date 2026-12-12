@@ -1,13 +1,13 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-09T14:35:17.828988Z",
+  "generatedAt": "2026-12-12T13:58:35.969657Z",
   "historyDays": 365,
   "source": "git-inventory-tsv-history",
   "current": {
     "jeddah": {
       "skuCount": 1028,
       "inStock": 853,
-      "totalQty": 11116.85649
+      "totalQty": 10972.85649
     },
     "riyadh": {
       "skuCount": 758,
@@ -16,6 +16,60 @@
     }
   },
   "events": [
+    {
+      "id": "603077e18512",
+      "commit": "603077e185122242d6c3ba998645c169c72f4c56",
+      "timestamp": "2026-12-12T16:58:00+03:00",
+      "message": "admin: import data/jeddah.tsv and update inventory timestamp",
+      "paths": [
+        "data/jeddah.tsv"
+      ],
+      "changes": [
+        {
+          "sku": "00143",
+          "name": "صحن تقديم خشبي",
+          "unit": "حبة",
+          "branch": "jeddah",
+          "branchLabel": "جدة",
+          "before": 240,
+          "after": 192,
+          "delta": -48,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "00144",
+          "name": "صحن تقديم خشبي",
+          "unit": "حبة",
+          "branch": "jeddah",
+          "branchLabel": "جدة",
+          "before": 192,
+          "after": 144,
+          "delta": -48,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "00145",
+          "name": "صحن تقديم خشبي مدور",
+          "unit": "حبة",
+          "branch": "jeddah",
+          "branchLabel": "جدة",
+          "before": 264,
+          "after": 216,
+          "delta": -48,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        }
+      ],
+      "transfers": []
+    },
     {
       "id": "8eb08c929fd9",
       "commit": "8eb08c929fd9e32040b8219c8e89ecd89bb976d2",
