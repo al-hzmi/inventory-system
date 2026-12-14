@@ -1,0 +1,25 @@
+name: Employee JARD scanner regression
+on:
+  push:
+    branches: [work/jard-fast-employee-scanner-20261214]
+  pull_request:
+    paths:
+      - 'employee-fast-scanner.js'
+      - 'runtime/index-v37-source.txt'
+      - 'scripts/build-performance.cjs'
+      - 'package-lock.json'
+permissions:
+  contents: read
+jobs:
+  scanner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: node tests/v126-employee-jard-scanner.cjs
+      - run: npm run build
+      - run: node -e "const fs=require('fs');const html=fs.readFileSync('index.html','utf8');if(!html.includes('employee-fast-scanner.')||!fs.readdirSync('assets/build').some(x=>x.startsWith('employee-zxing.')))throw Error('missing local scanner bundles')"
