@@ -81,6 +81,11 @@ context.html=context.html.replace('<script>if (typeof dayjs', "<script>document.
 context.html=context.html.replace(/(<link href="https:\/\/fonts.googleapis.com[^>]+)rel="stylesheet">/g,'$1rel="stylesheet" media="print" onload="this.media=\'all\'">');
 context.html=context.html.replace(/<script src="(\.\/[^"]+)"/g,'<script defer src="$1"');
 context.html=context.html.replace('</head>','<script defer data-batco-fast-nav src="./batco-fast-nav.js?v=78.0"></script></head>');
+// Same-origin content-addressed scanner assets, compiled from the JARD-pinned packages.
+const zxingBundle=require('esbuild').buildSync({entryPoints:[path.join(root,'scripts/employee-zxing-entry.cjs')],bundle:true,write:false,platform:'browser',format:'iife',target:'es2020',minify:true,legalComments:'inline'}).outputFiles[0].text;
+const zxingAsset=asset('employee-zxing',zxingBundle);
+const scannerAsset=asset('employee-fast-scanner',read('employee-fast-scanner.js'));
+context.html=context.html.replace('./employee-zxing-local.js',zxingAsset).replace('./employee-fast-scanner.js?v=126',scannerAsset);
 const employee=await compile(context.html,'employee');
 if(/type=["']text\/babel/.test(employee)||employee.includes('document.write('))throw new Error('Employee direct build failed');
 write('index.html',employee);
