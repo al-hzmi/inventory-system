@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const {create,resolveBarcode}=require('../employee-fast-scanner.js');
+const {create,resolveBarcode,resolveCatalogBarcode}=require('../employee-fast-scanner.js');
 const sandbox={};vm.runInNewContext(fs.readFileSync('batco-scan-pro.js','utf8'),sandbox);const pro=sandbox.BatcoScanPro;
 const items=[{id:'AR_289'},{id:'BA_289'},{id:'BA_052'}];
 const prefix='546983500289';let sum=0;for(let i=prefix.length-1,j=0;i>=0;i--,j++)sum+=Number(prefix[i])*(j%2?1:3);
@@ -9,6 +9,26 @@ assert.equal(resolveBarcode(ean,items,pro).query,'AR_289');assert.equal(resolveB
 assert.equal(resolveBarcode(ean.slice(0,-1)+((Number(ean.at(-1))+1)%10),items,pro).reason,'checksum');
 assert.equal(resolveBarcode('UNKNOWN',items,pro).reason,'missing');
 assert.equal(resolveBarcode('BA_289',[...items,{id:'BA_289'}],pro).reason,'ambiguous');
+// The exact user-reported label and the current repository's two catalogs.
+const parseCatalog=path=>fs.readFileSync(path,'utf8').split(/\r?\n/).slice(1).map(row=>{const [id,name]=row.split('\t');return {id,name}}).filter(x=>x.id);
+const databases={jeddah:parseCatalog('data/jeddah.tsv'),riyadh:parseCatalog('data/riyadh.tsv')};
+const label='5469835001654';
+assert.equal(pro.checksum(label),true);
+assert(databases.riyadh.some(x=>x.id==='BAT-00165'));
+assert.equal(resolveCatalogBarcode(label,databases,'riyadh',pro).query,'BAT-00165');
+assert.equal(resolveCatalogBarcode(label,databases,'riyadh',pro).matched,true);
+const otherBranch=resolveCatalogBarcode(label,databases,'jeddah',pro);
+assert.equal(otherBranch.reason,'elsewhere');assert.equal(otherBranch.choices[0].query,'BAT-00165');assert.equal(otherBranch.choices[0].warehouse,'riyadh');
+const collision=resolveCatalogBarcode(ean,databases,'riyadh',pro);
+assert.equal(collision.matched,false);assert.equal(collision.reason,'ambiguous');
+assert.deepEqual(collision.choices.map(x=>x.query).sort(),['AR_289','BAT-00289']);
+assert.equal(resolveCatalogBarcode('AR_289',databases,'riyadh',pro).matched,true);
+assert.equal(resolveCatalogBarcode('BAT-00289',databases,'riyadh',pro).matched,true);
+assert.equal(resolveCatalogBarcode(label,{riyadh:[{id:'AR_165'}],jeddah:[]},'riyadh',pro).matched,false);
+assert.equal(resolveBarcode(label,[{id:'AR_165'},{id:'BAT-00165'}],pro).query,'BAT-00165');
+assert.equal(resolveBarcode(ean,[{id:'BAT-00289'}],pro).query,'BAT-00289');
+assert.equal(resolveBarcode(ean,[{id:'AR_289'},{id:'BAT-00289'}],pro).reason,'ambiguous');
+assert.equal(resolveBarcode(ean,[{id:'BA_289'}],pro).matched,false);
 function fixture({native=true,delay=false,values=['BA_052']}={}){
  let tracksStopped=0,cameraCalls=0,zxingCalls=0,controlStops=0,reads=[],errors=[],clock=0;
  let release;const pending=new Promise(r=>release=r);
@@ -27,6 +47,6 @@ function fixture({native=true,delay=false,values=['BA_052']}={}){
  const c=fixture({values:['UNKNOWN']});await c.scanner.start();await new Promise(r=>setTimeout(r,20));assert.deepEqual(c.stats().reads,['UNKNOWN','BA_052']);assert.equal(c.stats().cameraCalls,1);assert.equal(c.stats().zxingCalls,1);
  const d=fixture({delay:true});const p=d.scanner.start();d.scanner.stop();d.release();await p;assert.equal(d.stats().tracksStopped,1);assert.equal(d.stats().reads.length,0);
  const src=fs.readFileSync('runtime/index-v37-source.txt','utf8'),modal=src.slice(src.indexOf('const BarcodeScannerModal = memo'),src.indexOf('// V56.25 مدير ربط صور المنتجات'));
- assert(modal.includes('BatcoEmployeeFastScanner'));assert(!modal.includes('createVerifier'));assert(!modal.includes('Html5Qrcode'));assert(modal.includes('onScanRef.current(result.query)'));assert(src.includes('setShowScanner(false); setQuery(scannedText)'));
+ assert(modal.includes('BatcoEmployeeFastScanner'));assert(!modal.includes('createVerifier'));assert(!modal.includes('Html5Qrcode'));assert(modal.includes('onScanRef.current(result.query)'));assert(modal.includes('resolveCatalogBarcode'));assert(modal.includes('onScanRef.current(choice.query,choice.warehouse)'));assert(src.includes('setShowScanner(false); setQuery(scannedText)'));
  console.log('PASS: first valid frame, exact SKU/checksum, unknown/ambiguous rejection, Safari fallback, one camera, late close, search integration');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -85,7 +85,7 @@ context.html=context.html.replace('</head>','<script defer data-batco-fast-nav s
 const zxingBundle=require('esbuild').buildSync({entryPoints:[path.join(root,'scripts/employee-zxing-entry.cjs')],bundle:true,write:false,platform:'browser',format:'iife',target:'es2020',minify:true,legalComments:'inline'}).outputFiles[0].text;
 const zxingAsset=asset('employee-zxing',zxingBundle);
 const scannerAsset=asset('employee-fast-scanner',read('employee-fast-scanner.js'));
-context.html=context.html.replace('./employee-zxing-local.js',zxingAsset).replace('./employee-fast-scanner.js?v=126',scannerAsset);
+context.html=context.html.replace('./employee-zxing-local.js',zxingAsset).replace('./employee-fast-scanner.js?v=127',scannerAsset);
 const employee=await compile(context.html,'employee');
 if(/type=["']text\/babel/.test(employee)||employee.includes('document.write('))throw new Error('Employee direct build failed');
 write('index.html',employee);

@@ -31,7 +31,7 @@
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <script defer src="./batco-scan-pro.js?v=114.0"></script>
     <script defer src="./branch-scan-audio.js?v=88.0"></script>
-    <script defer src="./employee-fast-scanner.js?v=126"></script>
+    <script defer src="./employee-fast-scanner.js?v=127"></script>
     
     
     <script>
@@ -3538,11 +3538,12 @@ const LoginScreen = props => {
 // ============================================================
 // ماسح الباركود للجوال — Ultra Fast 1D (iPhone + Android)
 // ============================================================
-const BarcodeScannerModal = memo(({ onClose, onScan, items=[] }) => {
+const BarcodeScannerModal = memo(({ onClose, onScan, databases, warehouse, archived=[] }) => {
     const [camError,setCamError]=useState("");
     const [scanWarning,setScanWarning]=useState("");
-    const videoRef=useRef(null),onScanRef=useRef(onScan),itemsRef=useRef(items),scanLockedRef=useRef(false);
-    useEffect(()=>{onScanRef.current=onScan;itemsRef.current=items},[onScan,items]);
+    const [scanChoices,setScanChoices]=useState([]);
+    const videoRef=useRef(null),onScanRef=useRef(onScan),catalogRef=useRef({databases,warehouse,archived}),scanLockedRef=useRef(false);
+    useEffect(()=>{onScanRef.current=onScan;catalogRef.current={databases,warehouse,archived}},[onScan,databases,warehouse,archived]);
     useEffect(()=>{
         scanLockedRef.current=false;
         const fast=window.BatcoEmployeeFastScanner,Pro=window.BatcoScanPro,Audio=window.BranchScanAudio;
@@ -3553,10 +3554,17 @@ const BarcodeScannerModal = memo(({ onClose, onScan, items=[] }) => {
             loadZxing:()=>window.__batcoLoadFeature('BatcoEmployeeZXing','./employee-zxing-local.js'),
             onRead:raw=>{
                 if(scanLockedRef.current)return false;
-                const result=fast.resolveBarcode(raw,itemsRef.current,Pro);
+                const catalog=catalogRef.current;
+                const result=fast.resolveCatalogBarcode(raw,catalog.databases,catalog.warehouse,Pro,catalog.archived);
                 if(!result.matched){
+                    if(result.choices?.length){
+                        scanLockedRef.current=true;
+                        setScanChoices(result.choices);
+                        setScanWarning(result.reason==='ambiguous'?'الباركود مشترك بين أصناف مختلفة. اختر رقم الصنف المكتوب على العبوة.':'الصنف موجود في مستودع آخر. اضغط للبحث فيه.');
+                        return true;
+                    }
                     if(result.reason==='missing'||result.reason==='ambiguous'){
-                        const warning=result.reason==='ambiguous'?'يوجد أكثر من صنف مطابق لهذا الباركود. ابحث يدويًا.':'تمت قراءة '+result.query+' لكن لا يوجد صنف مطابق في هذا المستودع.';
+                        const warning=result.reason==='ambiguous'?'يوجد تكرار لرقم الصنف. ابحث يدويًا.':'تمت قراءة '+result.query+' لكن لا يوجد صنف مطابق في الكتالوج.';
                         if(warning!==lastWarning){lastWarning=warning;setScanWarning(warning);Audio?.play('error')}
                     }
                     return false;
@@ -3590,7 +3598,7 @@ const BarcodeScannerModal = memo(({ onClose, onScan, items=[] }) => {
                     </button>
                 </div>
 
-                <div className="w-full bg-black min-h-[300px] relative flex items-center justify-center overflow-hidden">
+                <div className={scanChoices.length?'hidden':'w-full bg-black min-h-[300px] relative flex items-center justify-center overflow-hidden'}>
                     {camError ? (
                         <div className="text-danger text-center p-24 text-[13px] font-medium leading-relaxed bg-bg m-16 rounded-12">
                             <Icon.Alert className="w-24 h-24 mx-auto mb-8 text-danger" />{camError}
@@ -3605,6 +3613,7 @@ const BarcodeScannerModal = memo(({ onClose, onScan, items=[] }) => {
 
                 <div className="p-16 text-center text-[13px] font-medium text-primary bg-surface border-t border-border">
                     وجّه الكاميرا للباركود وسيتم التحقق منه قبل فتح الصنف{scanWarning && <p role="status" className="text-[11px] text-danger mt-8">{scanWarning}</p>}
+                    {scanChoices.length>0 && <div className="mt-12 space-y-8 max-h-[45vh] overflow-y-auto">{scanChoices.map(choice=><button type="button" key={choice.query} className="w-full p-12 rounded-8 border border-border bg-bg text-right" onClick={()=>{window.BranchScanAudio?.play('accepted');onScanRef.current(choice.query,choice.warehouse)}}><strong dir="ltr">{choice.query}</strong><span className="block text-[12px] mt-4">{choice.name}</span><span className="block text-[11px] text-muted mt-4">{WAREHOUSES[choice.warehouse]?.name||''}</span></button>)}</div>}
                     <p className="text-[11px] text-muted font-normal mt-4">قراءة فورية · دعم الباركود العمودي والأفقي</p>
                 </div>
             </div>
@@ -5456,7 +5465,7 @@ const App = () => {
             </div>
 
             {/* ===== النوافذ المنبثقة ===== */}
-            {showScanner && <BarcodeScannerModal items={databases[warehouse]||[]} onClose={() => setShowScanner(false)} onScan={(scannedText) => { setShowScanner(false); setQuery(scannedText); }} />}
+            {showScanner && <BarcodeScannerModal databases={databases} warehouse={warehouse} archived={depletedCatalog} onClose={() => setShowScanner(false)} onScan={(scannedText,branch) => { if(branch&&branch!==warehouse&&WAREHOUSES[branch])setWarehouse(branch); setShowScanner(false); setQuery(scannedText); }} />}
             {showDrafts && <DraftsModal drafts={drafts} setDrafts={setDrafts} setCart={setCart} setWarehouse={setWarehouse} onClose={() => setShowDrafts(false)} />}
             {showCart && <OrderInvoiceModal cart={cart} setCart={setCart} drafts={drafts} setDrafts={setDrafts} onClose={() => setShowCart(false)} sessionName={sessionName} warehouse={warehouse} />}
             {showHistory && <OrderHistoryModal onClose={() => setShowHistory(false)} sessionName={sessionName} />}

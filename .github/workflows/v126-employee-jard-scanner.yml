@@ -1,7 +1,7 @@
 name: Employee JARD scanner regression
 on:
   push:
-    branches: [work/jard-fast-employee-scanner-20261214]
+    branches: [work/jard-fast-employee-scanner-20261214, fix/employee-barcode-sku-20261214]
   pull_request:
     paths:
       - 'employee-fast-scanner.js'
