@@ -9,15 +9,17 @@ const original='00165\tBAT_00165.webp\n165\tAR_165.webp\n# keep\n';
 assert.equal(mergeIndex(original,validateEntries([label('BAT_00165.png',10),label('BA_165.webp',11)])),'00165\tBAT_00165.png\n165\tAR_165.webp\n# keep\n165\tBA_165.webp\n');
 assert.throws(()=>validateEntries([label('BAT_00165.webp',1),label('BAT-00165.png',2)]),/أكثر/);
 assert.throws(()=>validateEntries([label('../bad.webp',1)]));
+assert.throws(()=>validateEntries([label('BA,123.webp',1)]));
+assert.equal(mergeIndex('SKU165\tBAT_00165.webp\n00165\tBAT_00165.webp\n',validateEntries([label('BAT_00165.png',10)])),'SKU165\tBAT_00165.png\n00165\tBAT_00165.png\n');
 const real=fs.readFileSync('data/images_list.txt','utf8'),realMerged=mergeIndex(real,validateEntries([label('TEST_7654321.webp',100)]));
 for(const line of real.trimEnd().split(/\r?\n/))assert(realMerged.includes(line+'\n'));
-function fixture({overlap=false,already=false}={}){
+function fixture({overlap=false,already=false,extension=false}={}){
  let head=hex(1),next=20,refAttempts=0,forced=false;const states=new Map(),trees=new Map(),blobs=new Map();
  const entry=label('BAT_00165.webp',12),old=label('AR_165.webp',5),concurrent=label('BA_999.webp',13);
  const createState=(id,files,list,rootId=hex(next++))=>{states.set(id,{tree:{sha:rootId}});trees.set(rootId,{files:new Map(files),list});};
  createState(head,[[old.path,old.sha]],'165\tAR_165.webp\n');
  const startHead=head;
- const latest=()=>{head=hex(2);const files=[[old.path,old.sha],[concurrent.path,concurrent.sha]];if(overlap)files.push([entry.path,hex(99)]);if(already)files.push([entry.path,entry.sha]);createState(head,files,'165\tAR_165.webp\n999\tBA_999.webp\n'+(already?'00165\tBAT_00165.webp\n':''));};
+ const latest=()=>{head=hex(2);const files=[[old.path,old.sha],[concurrent.path,concurrent.sha]];if(overlap)files.push([entry.path,hex(99)]);if(extension)files.push(['images/BAT_00165.png',hex(98)]);if(already)files.push([entry.path,entry.sha]);createState(head,files,'165\tAR_165.webp\n999\tBA_999.webp\n'+(already?'00165\tBAT_00165.webp\n':''));};
  const gh=async(path,options={})=>{
   const method=options.method||'GET',body=options.body?JSON.parse(options.body):{};
   if(method==='GET'&&path.includes('/git/ref/heads/'))return {object:{sha:head}};
@@ -36,6 +38,7 @@ function fixture({overlap=false,already=false}={}){
 (async()=>{
  const a=fixture(),result=await a.run();assert.equal(result.attempts,2);assert.equal(a.stats().forced,false);assert(a.stats().list.includes('999\tBA_999.webp'));assert(a.stats().list.includes('00165\tBAT_00165.webp'));assert.equal(a.stats().files.size,3);
  const b=fixture({overlap:true});await assert.rejects(b.run,/عملية أخرى/);assert.equal(b.stats().files.get('images/BAT_00165.webp'),hex(99));
+ const x=fixture({extension:true});await assert.rejects(x.run,/عملية أخرى/);assert.equal(x.stats().files.get('images/BAT_00165.png'),hex(98));
  const c=fixture({already:true});assert.equal((await c.run()).reused,true);assert.equal(c.stats().refAttempts,0);
  let active=0,peak=0,blobCalls=0,finalizeCalls=0,startCalls=0,failFinalize=true;
  const rows=Array.from({length:65},(_,i)=>({name:'BA_'+(100+i)+'.webp',id:String(100+i),entry:{async:async()=>new Uint8Array([i]).buffer}}));

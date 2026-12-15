@@ -10,7 +10,7 @@ async function retry(fn,{pause=sleep,attempts=3}={}){
 async function upload({rows,session,post,encode,onProgress=()=>{},parallel=4,pause=sleep}){
  if(!rows.length||rows.length>1000)throw Error('عدد الصور غير صالح.');
  const seen=new Set();
- for(const row of rows){const key=keyOf(row.name);if(!row.id||seen.has(key)||!/^([^/\\\x00-\x1f\x7f]{1,180})\.(webp|png|jpe?g)$/i.test(row.name)||row.name.includes('..'))throw Error('اسم صورة غير صالح أو مكرر: '+row.name);seen.add(key)}
+ for(const row of rows){const key=keyOf(row.name);if(!row.id||seen.has(key)||!/^([^/\\\x00-\x1f\x7f]{1,180})\.(webp|png|jpe?g)$/i.test(row.name)||(row.name.includes('..')||/[,;]/.test(row.name)))throw Error('اسم صورة غير صالح أو مكرر: '+row.name);seen.add(key)}
  if(!session.start)session.start=await retry(()=>post({action:'start',protocol:2}),{pause});
  const start=session.start;
  if(!(session.blobs instanceof Map))session.blobs=new Map();

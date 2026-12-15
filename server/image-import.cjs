@@ -11,7 +11,7 @@ function validateEntries(entries){
  const keys=new Set();
  return entries.map(e=>{
   const path=typeof e?.path==='string'?e.path:'',sha=typeof e?.sha==='string'?e.sha:'';
-  if(!/^images\/[^/\\\x00-\x1f\x7f\t\r\n]{1,180}\.(webp|png|jpe?g)$/i.test(path)||path.includes('..')||!HEX.test(sha))throw fail(400,'يوجد اسم صورة أو مرجع غير صالح.');
+  if(!/^images\/[^/\\\x00-\x1f\x7f\t\r\n]{1,180}\.(webp|png|jpe?g)$/i.test(path)||path.includes('..')||/[,;]/.test(path)||!HEX.test(sha))throw fail(400,'يوجد اسم صورة أو مرجع غير صالح.');
   const file=path.slice(7),id=digits(stem(file)),key=stem(file);
   if(!id||keys.has(key))throw fail(400,'يوجد رقم صورة غير صالح أو أكثر من صورة للاسم نفسه.');
   keys.add(key);return {path,sha:sha.toLowerCase(),file,id,key};
@@ -31,7 +31,11 @@ function mergeIndex(current,entries){
   if(!line.trim())continue;
   const key=stem(rowFile(line)),e=replacement.get(key);
   if(!e){out.push(line);continue;}
-  if(!used.has(key)){out.push(e.id+'\t'+e.file);used.add(key);}
+  // Preserve every existing declared alias and exact filename row.
+  // If an extension or separator changes, retain its original index key.
+  if(rowFile(line)===e.file){out.push(line);}
+  else{const parts=line.trim().split(/\t|,|;/).map(s=>s.trim()).filter(Boolean);out.push((parts.length>1?parts[0]:e.id)+'\t'+e.file);}
+  used.add(key);
  }
  for(const e of entries)if(!used.has(e.key))out.push(e.id+'\t'+e.file);
  return out.join('\n')+'\n';
@@ -65,8 +69,13 @@ async function finalizeImages({gh,base,readText,branch,startHead,entries,sleep=d
    if(!startFiles)startFiles=await imageFiles(await getCommit(startHead));
    const latest=await imageFiles(commit);
    for(const e of incoming){
-    if(latest.get(e.path)!==startFiles.get(e.path)&&latest.get(e.path)!==e.sha)
-     throw fail(409,'تم تعديل الصورة '+e.file+' من عملية أخرى. راجع الصورة وأعد اختيار الملف.');
+    // A concurrently changed extension or spelling for the same SKU must
+    // not be silently displaced either. Compare every matching logical path.
+    const related=new Set([...startFiles.keys(),...latest.keys()].filter(p=>stem(p.slice(7))===e.key));
+    for(const p of related){
+     if(latest.get(p)!==startFiles.get(p)&&!(p===e.path&&latest.get(p)===e.sha))
+      throw fail(409,'تم تعديل الصورة '+e.file+' من عملية أخرى. راجع الصورة وأعد اختيار الملف.');
+    }
    }
    writes=incoming.filter(e=>latest.get(e.path)!==e.sha);
    if(!writes.length&&next===list.text)return {commitSha:head,uploaded:incoming.length,reused:true,attempts:attempt+1};

@@ -37,7 +37,7 @@ async function gh(config, path, options = {}) {
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
     const err = new Error(data?.message || `GitHub API ${r.status}`);
-    err.status = r.status;
+    err.status = r.status === 403 && (r.headers.get('retry-after') || r.headers.get('x-ratelimit-remaining') === '0' || /rate limit/i.test(err.message)) ? 429 : r.status;
     throw err;
   }
   return data;
