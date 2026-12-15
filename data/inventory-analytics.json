@@ -1,13 +1,13 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-14T16:49:13.544763Z",
+  "generatedAt": "2026-12-15T14:14:38.964145Z",
   "historyDays": 365,
   "source": "git-inventory-tsv-history",
   "current": {
     "jeddah": {
       "skuCount": 1056,
       "inStock": 868,
-      "totalQty": 10931.961834
+      "totalQty": 10934.986854
     },
     "riyadh": {
       "skuCount": 790,
@@ -16,6 +16,158 @@
     }
   },
   "events": [
+    {
+      "id": "477d4835c710",
+      "commit": "477d4835c710da1f06edef198d4dd2a304b83576",
+      "timestamp": "2026-12-15T17:14:11+03:00",
+      "message": "admin: import data/jeddah.tsv and update inventory timestamp",
+      "paths": [
+        "data/jeddah.tsv"
+      ],
+      "changes": [
+        {
+          "sku": "070",
+          "name": "حافظة 120 لتر",
+          "unit": "كرتون",
+          "branch": "jeddah",
+          "branchLabel": "جدة",
+          "before": 2.5,
+          "after": 2.66668,
+          "delta": 0.16668,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "796",
+          "name": "حافظة 30 لتر",
+          "unit": "كرتون",
+          "branch": "jeddah",
+          "branchLabel": "جدة",
+          "before": 5.66667,
+          "after": 5.83334,
+          "delta": 0.16667,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "7302",
+          "name": "شنط قهوه",
+          "unit": "كرتون",
+          "branch": "jeddah",
+          "branchLabel": "جدة",
+          "before": 6,
+          "after": 7,
+          "delta": 1,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "10017",
+          "name": "برطمان 6000 مل دائري  - غطاء اصفر",
+          "unit": "كرتون",
+          "branch": "jeddah",
+          "branchLabel": "جدة",
+          "before": 10,
+          "after": 11,
+          "delta": 1,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "12740",
+          "name": "اسياخ شوي صغير 10 حبه",
+          "unit": "كرتون",
+          "branch": "jeddah",
+          "branchLabel": "جدة",
+          "before": 2.8,
+          "after": 2.85,
+          "delta": 0.05,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "26478",
+          "name": "سبوره اطفال",
+          "unit": "كرتون",
+          "branch": "jeddah",
+          "branchLabel": "جدة",
+          "before": 4,
+          "after": 4.25,
+          "delta": 0.25,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "26520",
+          "name": "غطاء غسالة 89*46*75 سم",
+          "unit": "كرتون",
+          "branch": "jeddah",
+          "branchLabel": "جدة",
+          "before": 1.75,
+          "after": 1.85,
+          "delta": 0.1,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "26521",
+          "name": "غطاء غسالة 85*58*55 سم",
+          "unit": "كرتون",
+          "branch": "jeddah",
+          "branchLabel": "جدة",
+          "before": 1,
+          "after": 1.15,
+          "delta": 0.15,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "26522",
+          "name": "مفارش ثلاجة",
+          "unit": "كرتون",
+          "branch": "jeddah",
+          "branchLabel": "جدة",
+          "before": 6.25,
+          "after": 6.35,
+          "delta": 0.1,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        },
+        {
+          "sku": "28424",
+          "name": "ميزان شنط ذهبي حديد",
+          "unit": "كرتون",
+          "branch": "jeddah",
+          "branchLabel": "جدة",
+          "before": 0.68753,
+          "after": 0.7292,
+          "delta": 0.04167,
+          "zeroed": false,
+          "transferMatchedQty": 0,
+          "price": 0,
+          "valueDelta": 0
+        }
+      ],
+      "transfers": []
+    },
     {
       "id": "bd7c47496e31",
       "commit": "bd7c47496e31bb28056b725fa492a7acbb64e7b0",
