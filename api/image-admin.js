@@ -194,7 +194,7 @@ module.exports = async function handler(req, res) {
   const action = req.method === 'GET' ? String(req.query?.action || 'status') : String(req.body?.action || '');
 
   if (req.method === 'GET' && action === 'status') {
-    return json(res, 200, { configured: Boolean(config.token && config.owner && config.repo && config.secret), owner: config.owner || null, repo: config.repo || null });
+    return json(res, 200, { configured: Boolean(config.token && config.owner && config.repo && config.secret), owner: config.owner || null, repo: config.repo || null, uploadProtocol: 2 });
   }
   if (req.method === 'GET' && action === 'bindings') {
     if (!config.token || !config.owner || !config.repo) return json(res, 503, { error: 'خدمة ربط الصور غير مهيأة على الخادم.' });
@@ -227,8 +227,9 @@ module.exports = async function handler(req, res) {
       const branch = await repoBranch(config);
       const ref = await gh(config, `${base(config)}/git/ref/heads/${encodeURIComponent(branch)}`);
       const headSha = ref.object.sha;
+      if (req.body?.protocol === 2) return json(res, 200, { headSha, branch, uploadProtocol: 2 });
       const commit = await gh(config, `${base(config)}/git/commits/${headSha}`);
-      const currentList = req.body?.protocol === 2 ? {text:''} : await readText(config, 'data/images_list.txt', headSha);
+      const currentList = await readText(config, 'data/images_list.txt', headSha);
       return json(res, 200, { headSha, baseTreeSha: commit.tree.sha, branch, imageListContent: currentList.text });
     }
 

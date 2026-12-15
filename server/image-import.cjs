@@ -60,7 +60,7 @@ async function finalizeImages({gh,base,readText,branch,startHead,entries,sleep=d
   const head=(await gh(refPath)).object.sha;
   const commit=await getCommit(head);
   const list=await readText('data/images_list.txt',head);
-  if(!list.sha&&list.text)throw fail(503,'تعذر التحقق من فهرس الصور.');
+  if(!list.sha)throw fail(503,'تعذر التحقق من فهرس الصور الحالي. لم يتم تعديل المكتبة.');
   const next=mergeIndex(list.text,incoming);
   let writes=incoming;
   if(head!==startHead){

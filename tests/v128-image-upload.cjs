@@ -13,7 +13,7 @@ assert.throws(()=>validateEntries([label('BA,123.webp',1)]));
 assert.equal(mergeIndex('SKU165\tBAT_00165.webp\n00165\tBAT_00165.webp\n',validateEntries([label('BAT_00165.png',10)])),'SKU165\tBAT_00165.png\n00165\tBAT_00165.png\n');
 const real=fs.readFileSync('data/images_list.txt','utf8'),realMerged=mergeIndex(real,validateEntries([label('TEST_7654321.webp',100)]));
 for(const line of real.trimEnd().split(/\r?\n/))assert(realMerged.includes(line+'\n'));
-function fixture({overlap=false,already=false,extension=false}={}){
+function fixture({overlap=false,already=false,extension=false,missingIndex=false}={}){
  let head=hex(1),next=20,refAttempts=0,forced=false;const states=new Map(),trees=new Map(),blobs=new Map();
  const entry=label('BAT_00165.webp',12),old=label('AR_165.webp',5),concurrent=label('BA_999.webp',13);
  const createState=(id,files,list,rootId=hex(next++))=>{states.set(id,{tree:{sha:rootId}});trees.set(rootId,{files:new Map(files),list});};
@@ -32,13 +32,14 @@ function fixture({overlap=false,already=false,extension=false}={}){
   throw Error('Unexpected '+method+' '+path);
  };
  if(already)latest();
- const run=()=>finalizeImages({gh,base:'/repos/test/test',readText:async(_,id)=>({sha:hex(8),text:trees.get(states.get(id).tree.sha).list}),branch:'main',startHead,entries:[entry],sleep:async()=>{}});
+ const run=()=>finalizeImages({gh,base:'/repos/test/test',readText:async(_,id)=>({sha:missingIndex?'':hex(8),text:missingIndex?'':trees.get(states.get(id).tree.sha).list}),branch:'main',startHead,entries:[entry],sleep:async()=>{}});
  return {run,stats:()=>({head,refAttempts,forced,...trees.get(states.get(head).tree.sha)})};
 }
 (async()=>{
  const a=fixture(),result=await a.run();assert.equal(result.attempts,2);assert.equal(a.stats().forced,false);assert(a.stats().list.includes('999\tBA_999.webp'));assert(a.stats().list.includes('00165\tBAT_00165.webp'));assert.equal(a.stats().files.size,3);
  const b=fixture({overlap:true});await assert.rejects(b.run,/عملية أخرى/);assert.equal(b.stats().files.get('images/BAT_00165.webp'),hex(99));
  const x=fixture({extension:true});await assert.rejects(x.run,/عملية أخرى/);assert.equal(x.stats().files.get('images/BAT_00165.png'),hex(98));
+ const missing=fixture({missingIndex:true});await assert.rejects(missing.run,/فهرس الصور الحالي/);assert.equal(missing.stats().refAttempts,0);
  const c=fixture({already:true});assert.equal((await c.run()).reused,true);assert.equal(c.stats().refAttempts,0);
  let active=0,peak=0,blobCalls=0,finalizeCalls=0,startCalls=0,failFinalize=true;
  const rows=Array.from({length:65},(_,i)=>({name:'BA_'+(100+i)+'.webp',id:String(100+i),entry:{async:async()=>new Uint8Array([i]).buffer}}));
