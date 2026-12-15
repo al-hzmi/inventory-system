@@ -91,7 +91,7 @@ if(/type=["']text\/babel/.test(employee)||employee.includes('document.write('))t
 write('index.html',employee);
 // Compile independently authored HTML pages. Runtime source archives remain untouched.
 for(const file of fs.readdirSync(root).filter(p=>p.endsWith('.html')&&p!=='index.html')){
- const html=read(file);if(/type=["']text\/babel/.test(html))write(file,await compile(html,file.replace(/\.html$/,'')));
+ let html=read(file);if(file==='admin-dashboard.html')html=html.replace('./image-upload-client.js?v=128',asset('image-upload-client',read('image-upload-client.js')));if(/type=["']text\/babel/.test(html))write(file,await compile(html,file.replace(/\.html$/,'')));
 }
 write('assets/build/report.json',JSON.stringify(report,null,2));
 

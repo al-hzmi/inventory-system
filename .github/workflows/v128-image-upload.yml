@@ -1,0 +1,26 @@
+name: Image import concurrency regression
+on:
+  push:
+    branches: [fix/image-upload-concurrency-20261215]
+  pull_request:
+    paths:
+      - 'api/image-admin.js'
+      - 'server/image-import.cjs'
+      - 'image-upload-client.js'
+      - 'admin-dashboard.html'
+      - 'tests/v128-image-upload.cjs'
+permissions:
+  contents: read
+jobs:
+  image-import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/v128-image-upload.cjs
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node -e "const fs=require('fs');if(!fs.readFileSync('admin-dashboard.html','utf8').includes('image-upload-client.'))throw Error('missing compiled image helper')"
