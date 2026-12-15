@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { finalizeImages } = require('../server/image-import.cjs');
 const API_VERSION = '2026-03-10';
 const STATE_REF = 'image-bindings-state';
 const BINDINGS_PATH = 'data/product_image_bindings.json';
@@ -47,8 +48,9 @@ const base = config => `/repos/${encodeURIComponent(config.owner)}/${encodeURICo
 const decode = row => row?.content ? Buffer.from(String(row.content).replace(/\s/g, ''), 'base64').toString('utf8') : '';
 
 async function repoBranch(config) {
+  if (config.branch) return config.branch;
   const info = await gh(config, base(config));
-  return config.branch || info.default_branch || 'main';
+  return info.default_branch || 'main';
 }
 
 async function readText(config, path, ref) {
@@ -226,7 +228,7 @@ module.exports = async function handler(req, res) {
       const ref = await gh(config, `${base(config)}/git/ref/heads/${encodeURIComponent(branch)}`);
       const headSha = ref.object.sha;
       const commit = await gh(config, `${base(config)}/git/commits/${headSha}`);
-      const currentList = await readText(config, 'data/images_list.txt', branch);
+      const currentList = req.body?.protocol === 2 ? {text:''} : await readText(config, 'data/images_list.txt', headSha);
       return json(res, 200, { headSha, baseTreeSha: commit.tree.sha, branch, imageListContent: currentList.text });
     }
 
@@ -241,41 +243,22 @@ module.exports = async function handler(req, res) {
     }
 
     if (action === 'finalize') {
-      const headSha = String(req.body?.headSha || '');
-      const baseTreeSha = String(req.body?.baseTreeSha || '');
-      const branch = String(req.body?.branch || config.branch || 'main');
-      const entries = Array.isArray(req.body?.entries) ? req.body.entries : [];
-      const imageListContent = String(req.body?.imageListContent || '');
-      if (!headSha || !baseTreeSha || !imageListContent) return json(res, 400, { error: 'بيانات الاعتماد غير مكتملة.' });
-      if (entries.length > 1000) return json(res, 400, { error: 'عدد الملفات في العملية الواحدة كبير جدًا.' });
-      const safeEntries = entries.map(e => ({ path: String(e.path || ''), sha: String(e.sha || '') })).filter(e => /^images\/[^/]+$/i.test(e.path) && /^[0-9a-f]{40}$/i.test(e.sha));
-      if (safeEntries.length !== entries.length) return json(res, 400, { error: 'يوجد مسار صورة غير صالح.' });
-
-      const listBlob = await gh(config, `${base(config)}/git/blobs`, {
-        method: 'POST', body: JSON.stringify({ content: Buffer.from(imageListContent, 'utf8').toString('base64'), encoding: 'base64' })
+      const branch = await repoBranch(config);
+      const requested = String(req.body?.branch || branch);
+      if (requested !== branch) return json(res, 400, { error: 'فرع اعتماد الصور غير صالح.' });
+      const result = await finalizeImages({
+        gh: (path, options) => gh(config, path, options),
+        base: base(config),
+        readText: (path, ref) => readText(config, path, ref),
+        branch, startHead: String(req.body?.headSha || ''), entries: req.body?.entries
       });
-      const tree = await gh(config, `${base(config)}/git/trees`, {
-        method: 'POST', body: JSON.stringify({
-          base_tree: baseTreeSha,
-          tree: [
-            ...safeEntries.map(e => ({ path: e.path, mode: '100644', type: 'blob', sha: e.sha })),
-            { path: 'data/images_list.txt', mode: '100644', type: 'blob', sha: listBlob.sha }
-          ]
-        })
-      });
-      const commit = await gh(config, `${base(config)}/git/commits`, {
-        method: 'POST', body: JSON.stringify({ message: `chore(images): admin image import (${safeEntries.length})`, tree: tree.sha, parents: [headSha] })
-      });
-      await gh(config, `${base(config)}/git/refs/heads/${encodeURIComponent(branch)}`, {
-        method: 'PATCH', body: JSON.stringify({ sha: commit.sha, force: false })
-      });
-      return json(res, 200, { commitSha: commit.sha, uploaded: safeEntries.length });
+      return json(res, 200, result);
     }
 
     return json(res, 400, { error: 'عملية غير معروفة.' });
   } catch (err) {
     console.error('[image-admin]', err);
-    const status = [400, 401, 409].includes(err.status) ? err.status : 500;
-    return json(res, status, { error: err.status === 409 ? 'حدث تحديث متزامن في روابط الصور. أعد المحاولة.' : (err.message || 'تعذر تحديث روابط الصور.') });
+    const status = [400, 401, 409, 413, 429, 503].includes(err.status) ? err.status : 500;
+    return json(res, status, { error: err.message || 'تعذر تحديث روابط الصور.' });
   }
 };
