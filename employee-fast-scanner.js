@@ -6,8 +6,9 @@ const nativeFormats=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','code
 const formats=['EAN_13','EAN_8','UPC_A','UPC_E','CODE_128','CODE_39','CODE_93','ITF','CODABAR','QR_CODE','DATA_MATRIX'];
 // A full barcode is not a unique manufacturer prefix. BAT and AR labels
 // share 5469835; only a complete, observed label can override collisions.
-// Verified from BATCO label BAT-00165 / 5469835001654 (14 Dec 2026).
-const verifiedLabels=Object.freeze({'5469835001654':'BAT-00165'});
+// Verified from photographed BATCO labels (14 and 17 Dec 2026).
+// Missing catalog entries stay missing; never substitute a different SKU.
+const verifiedLabels=Object.freeze({'5469835001654':'BAT-00165','6821654206617':'AR_20661','6864553142402':'AR_14240'});
 const sharedPrefixes=new Set(['5469835','6864553']);
 function candidates(raw,items,pro){
  if(!pro)return {reason:'unavailable',query:'',hits:[]};
