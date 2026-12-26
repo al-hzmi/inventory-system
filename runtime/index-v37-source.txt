@@ -2754,6 +2754,30 @@ const readRemoteLoginToken = () => {
     try { return new URLSearchParams(String(location.hash || '').replace(/^#/, '')).get('remote-login') || ''; }
     catch { return ''; }
 };
+// QR links may be opened into an already running iOS/Safari employee tab.
+// Observe navigation above App: its remembered session must never hide approval.
+const subscribeRemoteLoginRoute = notify => {
+    const sync = () => notify(readRemoteLoginToken());
+    const restore = event => { if (event.persisted) sync(); };
+    window.addEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+    window.addEventListener('pageshow', restore);
+    sync();
+    return () => {
+        window.removeEventListener('hashchange', sync);
+        window.removeEventListener('popstate', sync);
+        window.removeEventListener('pageshow', restore);
+    };
+};
+const buildRemoteApprovalUrl = (token, expiresAtMs) => {
+    const approvalUrl = new URL('./index.html', location.href);
+    approvalUrl.search = '?employee=1';
+    // Existing SW refresh flag also forces a document navigation on an open tab.
+    // The secret stays exclusively in the fragment, never in HTTP requests.
+    approvalUrl.searchParams.set('batco-retry', String(expiresAtMs));
+    approvalUrl.hash = `remote-login=${encodeURIComponent(token)}`;
+    return approvalUrl;
+};
 const remoteLoginChallengeId = token => sha256Hex(`BATCO-REMOTE-LOGIN|${String(token || '')}`);
 const remoteApprovalProof = (token, challengeId) => sha256Hex(`BATCO-REMOTE-APPROVAL|${String(token || '')}|${String(challengeId || '')}`);
 const remoteApprovalCryptoKey = async token => {
@@ -2978,7 +3002,7 @@ const MobileRemoteLoginApproval = ({ token }) => {
             }});
             setPhotoForRetry('');
             setApproved(true);
-            history.replaceState(null, '', `${location.pathname}${location.search}`);
+            history.replaceState(null, '', `${location.pathname}?employee=1`);
         } catch (err) {
             console.error('[Mobile remote approval]', { code: err?.code, message: err?.message, name: err?.name, online: navigator.onLine });
             const code = remoteApprovalErrorCode(err);
@@ -2994,7 +3018,7 @@ const MobileRemoteLoginApproval = ({ token }) => {
     return <div className="min-h-screen bg-surface flex items-center justify-center p-16 font-sans"><div className="w-full max-w-[400px] bg-bg border border-border rounded-20 shadow-lift p-24 sm:p-32">
         {loading && <div className="py-32 text-center text-[12px] text-muted">جاري فتح طلب الكمبيوتر...</div>}
         {!loading && error && !challenge && <div className="text-center"><div className="w-52 h-52 rounded-full bg-dangerSoft text-danger mx-auto flex items-center justify-center"><Icon.Alert className="w-24 h-24"/></div><h2 className="text-[18px] font-bold mt-12">تعذر فتح الطلب</h2><p className="text-[12px] text-danger mt-8 leading-6">{error}</p><button type="button" onClick={leave} className="w-full h-44 mt-16 rounded-12 bg-primary text-white font-bold">العودة للدخول</button></div>}
-        {!loading && approved && <div className="text-center py-12"><div className="w-60 h-60 rounded-full bg-successSoft text-success mx-auto flex items-center justify-center text-[28px]">✓</div><h2 className="text-[19px] font-bold mt-14">تمت الموافقة</h2><p className="text-[12px] text-secondary mt-7 leading-6">تم التحقق من الوجه. سيُفتح الكمبيوتر تلقائيًا، ويمكنك إغلاق هذه الصفحة.</p></div>}
+        {!loading && approved && <div className="text-center py-12"><div className="w-60 h-60 rounded-full bg-successSoft text-success mx-auto flex items-center justify-center text-[28px]">✓</div><h2 className="text-[19px] font-bold mt-14">تمت الموافقة</h2><p className="text-[12px] text-secondary mt-7 leading-6">تم التحقق من الوجه. سيُفتح الكمبيوتر تلقائيًا، ويمكنك إغلاق هذه الصفحة.</p><button type="button" onClick={leave} className="w-full h-44 mt-16 rounded-12 bg-primary text-white font-bold">العودة إلى حسابي</button></div>}
         {!loading && challenge && !approved && identityError && <div className="text-center"><div className="w-52 h-52 rounded-full bg-dangerSoft text-danger mx-auto flex items-center justify-center"><Icon.Alert className="w-24 h-24"/></div><h2 className="text-[18px] font-bold mt-12">الحساب لا يطابق الطلب</h2><p className="text-[12px] text-danger mt-8 leading-6">{identityError}</p><div className="mt-10 rounded-12 bg-surface border border-border p-10 text-[10px] text-secondary leading-5">لن تُفتح الكاميرا ولن تُرسل أي موافقة حتى يكون الحساب المسجل على الجوال هو صاحب الطلب نفسه.</div><button type="button" onClick={leave} className="w-full h-44 mt-16 rounded-12 bg-primary text-white font-bold">العودة للدخول</button></div>}
         {!loading && challenge && !approved && !identityError && <>
             <div className="text-center mb-16"><div className="text-[10px] font-bold text-accent">طلب دخول من كمبيوتر</div><h1 className="text-[19px] font-bold text-primary mt-4">{challenge.canonicalName || 'الموظف'}</h1><p className="text-[11px] text-secondary mt-5">تحقق أن الطلب أمامك على الكمبيوتر ثم أكمل لقطة الوجه.</p></div>
@@ -3373,9 +3397,7 @@ const StandardLoginScreen = ({ onLogin, initialName = '' }) => {
             const token = secureRandomToken(32);
             const id = await remoteLoginChallengeId(token);
             const expiresAtMs = Date.now() + REMOTE_LOGIN_TTL_MS;
-            const approvalUrl = new URL('./index.html', location.href);
-            approvalUrl.search = '?employee=1';
-            approvalUrl.hash = `remote-login=${encodeURIComponent(token)}`;
+            const approvalUrl = buildRemoteApprovalUrl(token, expiresAtMs);
             await loginLookupTimeout(db.collection(REMOTE_LOGIN_COLLECTION).doc(id).set({
                 employeeId: employeeAccount.id,
                 canonicalName: employeeAccount.canonicalName || enteredAlias,
@@ -5490,6 +5512,8 @@ const App = () => {
 
 const EmployeeBootstrap = () => {
     const control = useEmployeeSiteControl();
+    const [remoteToken, setRemoteToken] = useState(readRemoteLoginToken);
+    useEffect(() => subscribeRemoteLoginRoute(setRemoteToken), []);
     const name = localStorage.getItem(STORAGE_KEYS.NAME) || '';
     const token = localStorage.getItem(STORAGE_KEYS.TOKEN) || '';
     const admin = Boolean(token) && PROTECTED_ACCOUNTS[normalizeText(name)] === token;
@@ -5510,11 +5534,12 @@ const EmployeeBootstrap = () => {
             window.location.reload();
         }}/>;
     }
+    if (remoteToken) return <MobileRemoteLoginApproval key={remoteToken} token={remoteToken}/>;
     return <App/>;
 };
 
 const __entryParams = new URLSearchParams(window.location.search);
-const __employeeMode = __entryParams.get('employee') === '1' || (__entryParams.get('chooser') !== '1' && hasRememberedEmployeeSession());
+const __employeeMode = Boolean(readRemoteLoginToken()) || __entryParams.get('employee') === '1' || (__entryParams.get('chooser') !== '1' && hasRememberedEmployeeSession());
 ReactDOM.createRoot(document.getElementById('root')).render(__employeeMode ? <EmployeeBootstrap /> : <EntryChooser />);
 // The build's mount observer dismisses the splash only after React paints content.
 if (!window.__BATCO_BOOT_GUARD) { const mount = new MutationObserver(() => { if (document.getElementById('root')?.childElementCount) { document.getElementById('app-loader')?.classList.add('is-hidden'); mount.disconnect(); } }); mount.observe(document.getElementById('root'), {childList:true}); }
